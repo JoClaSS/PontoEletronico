@@ -89,6 +89,10 @@ A coleta de dados foi realizada por meio de:
   `target/site/jacoco/` (HTML e CSV) a partir da mesma execução de `mvn test`
   usada na coleta dos resultados de testes, garantindo que a cobertura medida
   corresponda exatamente à suíte de testes executada.
+- **Análise estática de qualidade de código** com o SonarQube, coletando
+  métricas de vulnerabilidades, *code smells*, dívida técnica, cobertura e
+  qualidade de gate para sustentar a comparação entre as duas arquiteturas sob
+  o mesmo conjunto funcional e de testes.
 
 ## 5. Análise dos Dados
 
@@ -127,6 +131,7 @@ O desenvolvimento e a coleta de dados foram realizados no seguinte ambiente:
 | Autenticação | Spring Security + JSON Web Token (JJWT 0.9.1) |
 | Framework de testes | JUnit 5 + Spring Boot Test + Mockito |
 | Cobertura de código | JaCoCo 0.8.12 (jacoco-maven-plugin) |
+| Qualidade estática | SonarQube / SonarCloud |
 | Frontend | React, TypeScript, Vite |
 | Sistema operacional | Windows |
 | Editor/IDE | Visual Studio Code |

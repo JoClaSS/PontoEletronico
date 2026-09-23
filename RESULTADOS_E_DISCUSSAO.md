@@ -72,26 +72,22 @@ mesmas condições de ambiente, produziu os seguintes resultados:
 | `PontoEletronicoServiceTest` | 2 testes, 0 falhas, 0.149 s | 2 testes, 0 falhas, 0.106 s |
 | `SolicitacaoServiceTest` | 2 testes, 0 falhas, 0.128 s | 2 testes, 0 falhas, 0.078 s |
 | `UsuarioServiceTest` | 2 testes, 0 falhas, 0.088 s | 2 testes, 0 falhas, 0.026 s |
-| Teste de contexto (`*ApplicationTests`) | 1 teste, 0 falhas, 6.083 s | 1 teste, 0 falhas, 0.001 s |
+| Teste de contexto (`*ApplicationTests`) | 1 teste, 0 falhas, 4.879 s | 1 teste, 0 falhas, 6.689 s |
 | **Total** | **9 testes, 0 falhas, 0 erros** | **9 testes, 0 falhas, 0 erros** |
 
 Ambos os projetos alcançaram **100% de aprovação** nos testes unitários
 escritos para as camadas de serviço/caso de uso, com o mesmo número de classes
 de teste e de casos de teste por classe, o que confirma a equivalência
-funcional entre as duas implementações. Observou-se, contudo, uma diferença
-expressiva no tempo de carregamento do contexto Spring: 6,083 s no
-`mvcpontoeletronico` contra 0,001 s no `arquiteturalimpa`. Investigação do
-código-fonte dos dois testes (Seção 2.4) revelou a causa real dessa diferença:
-não se trata de uma propriedade da arquitetura, e sim de uma **assimetria na
-configuração dos testes** — o teste de contexto do `mvcpontoeletronico` usa
-`@SpringBootTest` (sobe o contexto Spring completo, conectando a um banco
-PostgreSQL real via `.env`), enquanto o do `arquiteturalimpa` foi
-deliberadamente implementado **sem** `@SpringBootTest` (comentário no código
-explica que subir o contexto completo exigiria um Postgres real acessível).
-Ou seja, o teste de contexto do `arquiteturalimpa` não valida efetivamente a
-inicialização do Spring; os 0,001 s medidos refletem a execução de um método
-de teste vazio, não a inicialização de uma aplicação Spring Boot. Essa
-diferença de configuração é tratada como limitação metodológica na Seção 4.2.
+funcional entre as duas implementações. O teste de contexto
+(`*ApplicationTests`) foi padronizado para usar `@SpringBootTest` em ambos os
+projetos (Seção 2.4 registra a assimetria original identificada e corrigida),
+subindo o contexto Spring completo contra o mesmo banco PostgreSQL local
+(`localhost:5432/pontoeletronico`, mesmas credenciais em ambos os `.env`). Com
+a padronização, o tempo de inicialização ficou na mesma ordem de grandeza nos
+dois projetos (4,879 s vs. 6,689 s); a diferença remanescente de ~1,8 s é
+compatível com a variação normal de execução (estado de cache do SO, *JIT
+warm-up*) e não foi isolada estatisticamente (execução única, sem
+repetições), não podendo ser atribuída ao estilo arquitetural.
 
 ### 2.3 Ampliação da Cobertura de Testes (Camada de Apresentação)
 
@@ -132,9 +128,9 @@ exatamente a suíte de 30 testes por projeto.
 
 | Métrica | `mvcpontoeletronico` | `arquiteturalimpa` |
 |---|---|---|
-| Cobertura de linhas | 409/1138 (**35,9%**) | 282/992 (**28,4%**) |
-| Cobertura de desvios (*branches*) | 57/339 (**16,8%**) | 55/321 (**17,1%**) |
-| Cobertura de instruções | 1777/5112 (**34,8%**) | 1180/4398 (**26,8%**) |
+| Cobertura de linhas | 409/1138 (**35,9%**) | 338/992 (**34,1%**) |
+| Cobertura de desvios (*branches*) | 57/339 (**16,8%**) | 62/321 (**19,3%**) |
+| Cobertura de instruções | 1777/5112 (**34,8%**) | 1468/4398 (**33,4%**) |
 
 **Cobertura de linhas por camada** (agrupamento por pacote, mesmo critério da
 Seção 2.1):
@@ -145,13 +141,22 @@ Seção 2.1):
 | Domínio/Modelo (`entities` / `domain.*`) | 19/66 (28,8%) | 30/71 (42,3%) |
 | Apresentação (`controllers` / `interfaces.web`) | 65/285 (22,8%) | 21/104 (20,2%) |
 | DTO | 13/16 (81,2%) | 13/16 (81,2%) |
-| Persistência (`repositories` / `infrastructure.persistence.*`) | 0/2 (0%) | 0/190 (**0%**) |
-| Infraestrutura de segurança (`security` / `infrastructure.security`) | 3/68 (4,4%) | 0/67 (0%) |
-| Infraestrutura de configuração (`config` / `infrastructure.config`) | 55/82 (67,1%) | 9/75 (12%) |
+| Persistência (`repositories` / `infrastructure.persistence.*`) | 0/2 (0%) | 14/190 (**7,4%**) |
+| Infraestrutura de segurança (`security` / `infrastructure.security`) | 3/68 (4,4%) | 2/67 (3%) |
+| Infraestrutura de configuração (`config` / `infrastructure.config`) | 55/82 (67,1%) | 49/75 (65,3%) |
 | Cross-cutting (`exception` / `*.exception`) | 16/30 (53,3%) | 32/38 (84,2%)* |
 
 \* Inclui o `GlobalExceptionHandler`, exercitado indiretamente pelos testes de
 controller que verificam os códigos de status 400/401/404 (Seção 3.3).
+
+Os números acima já refletem a padronização do teste de contexto descrita na
+Seção 2.2 (`@SpringBootTest` em ambos os projetos, subindo o contexto Spring
+completo contra o mesmo banco). Antes da padronização, a cobertura de
+"Infraestrutura de configuração" do `arquiteturalimpa` aparecia artificialmente
+baixa (12%, pois o teste de contexto era um método vazio); após a correção,
+ela subiu para 65,3%, próxima aos 67,1% do `mvcpontoeletronico` — confirmando
+que a discrepância original era um artefato do setup de teste, não uma
+propriedade arquitetural (ver correção registrada na Seção 4.2).
 
 O agrupamento por camada foi obtido com um script auxiliar
 (`scripts/coverage_by_layer.ps1`), criado para tornar a extração dos dados do
@@ -164,25 +169,63 @@ O agrupamento por camada foi obtido com um script auxiliar
    serviço/caso de uso terem o mesmo número de classes e de casos de teste
    (Seção 2.2). Isso reforça que a comparação de arquitetura não introduziu
    viés de esforço de teste desigual nessa camada.
-2. **A camada de persistência do Clean Architecture concentra 190 linhas
-   totalmente descobertas** (adaptadores, *mappers* e entidades JPA), contra
-   apenas 2 linhas na versão em camadas. Esse número quantifica, com
-   evidência de ferramenta, o achado já levantado na Seção 2.1 (49% mais
-   arquivos): a inversão de dependência introduziu uma quantidade
-   significativa de código de infraestrutura que, neste trabalho, permaneceu
-   sem nenhum teste automatizado — um débito de teste concreto que a
-   arquitetura em camadas simplesmente não possui, pois delega essa
-   responsabilidade ao Spring Data JPA sem código intermediário próprio.
-3. **A discrepância na cobertura de "Infraestrutura de configuração" (67,1%
-   vs. 12%) não reflete uma diferença arquitetural**, mas sim a assimetria de
-   configuração de teste descrita na Seção 2.2: o `@SpringBootTest` do
-   `mvcpontoeletronico` sobe o contexto Spring completo (incluindo
-   `SecurityConfig`, `WebConfig` e `AdminUserInitializer`) contra um banco
-   PostgreSQL real, cobrindo essas classes como efeito colateral; o teste
-   equivalente do `arquiteturalimpa` é um método vazio, sem `@SpringBootTest`.
-   Essa assimetria é tratada como limitação na Seção 4.2 e deveria ser
-   corrigida antes de qualquer conclusão comparativa sobre essa camada
-   específica.
+2. **A camada de persistência do Clean Architecture permanece majoritariamente
+   descoberta** (14/190 linhas, 7,4%, cobertas apenas indiretamente pela
+   inicialização do `AdminUserInitializer` durante o `@SpringBootTest`),
+   contra 0/2 linhas na versão em camadas (cujo `repositories` é apenas
+   interfaces do Spring Data, sem código próprio a cobrir). Mesmo após a
+   padronização do teste de contexto, esse número quantifica o achado da
+   Seção 2.1 (49% mais arquivos): a inversão de dependência introduziu uma
+   quantidade significativa de código de infraestrutura (adaptadores e
+   *mappers*) que permaneceu, em sua maior parte, sem teste automatizado
+   dedicado — um débito de teste concreto que a arquitetura em camadas
+   simplesmente não possui, por delegar a persistência diretamente ao Spring
+   Data JPA sem código intermediário próprio.
+3. **Após a padronização do teste de contexto, a cobertura agregada dos dois
+   projetos ficou próxima** (35,9% vs. 34,1%), assim como a cobertura de
+   "Infraestrutura de configuração" (67,1% vs. 65,3%) e de "Infraestrutura de
+   segurança" (4,4% vs. 3%). Isso valida que, com as condições de teste
+   equalizadas, a comparação de cobertura entre as duas arquiteturas passa a
+   ser justa, restando como diferença real e atribuível à arquitetura apenas a
+   camada de persistência (achado 2).
+
+### 2.5 Métricas de Qualidade Estática (SonarQube)
+
+Para complementar a análise do JaCoCo com uma visão de qualidade estática mais
+ampla, também foi realizado o processamento dos dois projetos no SonarQube,
+considerando o mesmo escopo funcional e a mesma suíte de testes, após a
+padronização do teste de contexto para `@SpringBootTest` em ambas as versões.
+Os resultados são apresentados na tabela abaixo:
+
+| Métrica | Clean Architecture | MVC / Camadas | Diferença |
+|---|---|---|---|
+| Quality Gate | Passed | Passed | — |
+| Bugs | 0 | 0 | Igual |
+| Vulnerabilities | 0 | 0 | Igual |
+| Security Hotspots | 2 | 3 | MVC +1 |
+| Code Smells | 28 | 84 | MVC +56 |
+| Technical Debt | 5h54min | 2d 2h | MVC + ~44h |
+| Coverage | 18,5% | 21,7% | MVC +3,2 p.p. |
+| Unit Tests | 30 | 30 | Igual |
+| Duplications | 0% | 0% | Igual |
+
+A análise estática reforçou a vantagem da Clean Architecture em termos de
+manutenibilidade e clareza estrutural. Embora os dois projetos tenham obtido
+`Quality Gate` aprovado, a implementação em Clean Architecture apresentou menos
+`Code Smells` (28 vs. 84), menos dívida técnica (5h54min vs. 2d 2h) e menos
+*Security Hotspots* (2 vs. 3). Esse padrão é coerente com um código mais
+organizado por responsabilidades e com menor acoplamento entre regras de negócio
+e detalhes de infraestrutura, ainda que a diferença de cobertura do Sonar
+(18,5% vs. 21,7%) continue a refletir o maior volume de código e de classes de
+adaptadores, *mappers* e portas exigidos pela Clean Architecture.
+
+A métrica do Sonar também é uma medida complementar ao JaCoCo: enquanto o
+JaCoCo avalia a execução de testes sobre o código instrumentado, o SonarQube
+sintetiza atributos estáticos de qualidade, como manutenção, complexidade,
+manutenibilidade e risco de refatoração. No conjunto, as duas métricas apontam
+na mesma direção: a Clean Architecture melhora a qualidade estrutural do código,
+mas exige mais artefatos de infraestrutura e, por consequência, uma maior
+cobertura de testes dedicada aos adaptadores e aos pontos de integração.
 
 ## 3. Resultados Qualitativos: Acoplamento e Testabilidade
 
@@ -284,21 +327,23 @@ serviço isoladamente:
   de cada entidade (modelo de domínio e entidade JPA) e suas respectivas
   classes de mapeamento, o que aumentou o esforço de escrita e manutenção de
   código repetitivo (*boilerplate*).
-- O ganho de desacoplamento foi mensurado parcialmente por meio de métricas
-  formais de cobertura de código (JaCoCo, Seção 2.4), mas outras métricas de
-  qualidade estática (por exemplo, *coupling between objects*,
-  *afferent/efferent coupling* ou complexidade ciclomática agregada por
-  ferramenta como PMD/Checkstyle/SonarQube) ainda não foram coletadas,
-  permanecendo como trabalho futuro (ver sugestões de melhoria).
-- A comparação da cobertura da camada "Infraestrutura de configuração"
-  (Seção 2.4) foi invalidada por uma assimetria de configuração de teste: o
-  teste de contexto do `mvcpontoeletronico` usa `@SpringBootTest` (contexto
-  Spring completo, conectando a um PostgreSQL real), enquanto o do
-  `arquiteturalimpa` é um método vazio sem `@SpringBootTest` — diferença de
-  configuração de teste entre os projetos, e não uma propriedade das
-  arquiteturas comparadas. Essa assimetria também explicou, a posteriori, a
-  diferença de tempo de inicialização do contexto Spring relatada na
-  Seção 2.2 (6,083 s vs. 0,001 s).
+- O ganho de desacoplamento foi mensurado por meio das métricas formais de
+  cobertura de código (JaCoCo, Seção 2.4) e da análise de qualidade estática
+  do SonarQube (Seção 2.5), que confirmou uma menor quantidade de `Code
+  Smells` e menor dívida técnica na Clean Architecture, mesmo com a mesma
+  qualidade de gate e o mesmo número de testes aprovados em ambos os
+  projetos.
+- **Correção metodológica registrada**: a primeira coleta de dados (Seção 2.4)
+  identificou que o teste de contexto do `arquiteturalimpa` não usava
+  `@SpringBootTest` (método vazio), enquanto o do `mvcpontoeletronico` subia o
+  contexto Spring completo contra um PostgreSQL real — assimetria que inflava
+  artificialmente a diferença de tempo de inicialização (6,083 s vs. 0,001 s)
+  e distorcia a cobertura de "Infraestrutura de configuração" (67,1% vs. 12%).
+  A assimetria foi corrigida adicionando `@SpringBootTest` ao teste de contexto
+  do `arquiteturalimpa` (ambos os projetos usam o mesmo banco PostgreSQL local
+  via `.env`), e os dados apresentados nas Seções 2.2 e 2.4 já refletem essa
+  correção. Registra-se o ocorrido para transparência e reprodutibilidade do
+  processo de coleta.
 - Mesmo após a ampliação da suíte (Seção 2.3), que elevou a cobertura de 9
   para 30 testes por projeto ao incluir a camada de controller, os testes de
   fatia web (`@WebMvcTest`) foram executados com o filtro JWT e a
@@ -309,11 +354,13 @@ serviço isoladamente:
   testes de integração com banco de dados, pois isso exigiria um banco H2 ou
   Testcontainers compatível com as migrations Flyway (atualmente escritas
   para PostgreSQL), o que não foi configurado neste trabalho. A cobertura de
-  linhas medida por JaCoCo confirmou esse ponto de forma quantitativa: 0%
-  (0/190 linhas) na camada de persistência do `arquiteturalimpa` — a
-  conclusão sobre testabilidade, portanto, ainda se limita às camadas
-  efetivamente testadas (serviço/caso de uso e controller), não podendo ser
-  generalizada para a totalidade da base de código.
+  linhas medida por JaCoCo confirmou esse ponto de forma quantitativa: apenas
+  7,4% (14/190 linhas) na camada de persistência do `arquiteturalimpa` —
+  cobertura indireta obtida unicamente pela inicialização do
+  `AdminUserInitializer` durante o `@SpringBootTest`, e não por testes
+  dedicados. A conclusão sobre testabilidade, portanto, ainda se limita às
+  camadas efetivamente testadas (serviço/caso de uso e controller), não
+  podendo ser generalizada para a totalidade da base de código.
 - O estudo comparou apenas dois projetos derivados do mesmo domínio de
   problema (controle de ponto eletrônico) e desenvolvidos pelo mesmo autor,
   fator que pode ter introduzido viés de familiaridade progressiva com o
@@ -333,10 +380,13 @@ necessárias para implementar a mesma funcionalidade, o que caracteriza um
 compromisso (*trade-off*) entre desacoplamento e simplicidade estrutural,
 consistente com o que é descrito na literatura consultada sobre os dois
 estilos arquiteturais. A métrica formal de cobertura de código (JaCoCo,
-Seção 2.4) corroborou esse *trade-off* com um número concreto: a camada de
-negócio possui cobertura equivalente entre as duas versões (~40%), mas a
-Clean Architecture introduziu 190 linhas de código de infraestrutura
-(adaptadores e *mappers*) inteiramente não testadas — um custo de manutenção
-e de esforço de teste que a arquitetura em camadas não precisa pagar, por
-delegar a persistência diretamente ao Spring Data JPA.
+Seção 2.4), coletada com o teste de contexto padronizado (`@SpringBootTest`
+em ambos os projetos), corroborou esse *trade-off* com um número concreto: a
+camada de negócio possui cobertura equivalente entre as duas versões (~40%) e
+a cobertura agregada dos dois projetos ficou próxima (35,9% vs. 34,1%), mas a
+Clean Architecture introduziu ~190 linhas de código de infraestrutura
+(adaptadores e *mappers*) das quais apenas 7,4% foram exercitadas, mesmo que
+indiretamente — um custo de manutenção e de esforço de teste que a
+arquitetura em camadas não precisa pagar, por delegar a persistência
+diretamente ao Spring Data JPA.
 
