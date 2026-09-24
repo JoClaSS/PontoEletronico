@@ -1,8 +1,8 @@
 package com.empresa.mvcpontoeletronico.controllers;
 
 import com.empresa.mvcpontoeletronico.entities.JornadaTrabalho;
-import com.empresa.mvcpontoeletronico.repositories.JornadaTrabalhoRepository;
 import com.empresa.mvcpontoeletronico.security.JwtRequestFilter;
+import com.empresa.mvcpontoeletronico.services.JornadaTrabalhoService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -21,10 +21,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * Note: o controller depende diretamente do Repository (sem camada de Service),
- * evidenciando o acoplamento direto entre apresentação e acesso a dados no MVC.
- */
 @WebMvcTest(controllers = JornadaTrabalhoController.class,
         excludeFilters = @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = JwtRequestFilter.class))
 @AutoConfigureMockMvc(addFilters = false)
@@ -34,12 +30,12 @@ class JornadaTrabalhoControllerTest {
     private MockMvc mockMvc;
 
     @MockBean
-    private JornadaTrabalhoRepository jornadaRepository;
+    private JornadaTrabalhoService jornadaService;
 
     @Test
     void deveListarJornadas() throws Exception {
         JornadaTrabalho jornada = JornadaTrabalho.builder().nome("40 horas semanais").horasSemanais(40).diasTrabalhados(5).build();
-        when(jornadaRepository.findAllByOrderByHorasSemanaisAsc()).thenReturn(List.of(jornada));
+        when(jornadaService.listarJornadas()).thenReturn(List.of(jornada));
 
         mockMvc.perform(get("/api/jornadas"))
                 .andExpect(status().isOk())
@@ -49,9 +45,10 @@ class JornadaTrabalhoControllerTest {
     @Test
     void deveRetornar404QuandoJornadaNaoEncontrada() throws Exception {
         UUID id = UUID.randomUUID();
-        when(jornadaRepository.findById(id)).thenReturn(Optional.empty());
+        when(jornadaService.buscarPorId(id)).thenReturn(Optional.empty());
 
         mockMvc.perform(get("/api/jornadas/{id}", id))
                 .andExpect(status().isNotFound());
     }
 }
+
