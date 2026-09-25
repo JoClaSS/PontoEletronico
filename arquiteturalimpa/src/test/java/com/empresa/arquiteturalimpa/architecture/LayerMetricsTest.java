@@ -3,6 +3,7 @@ package com.empresa.arquiteturalimpa.architecture;
 import com.tngtech.archunit.core.domain.Dependency;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import org.junit.jupiter.api.Test;
@@ -159,9 +160,10 @@ class LayerMetricsTest {
             return 0.0;
         }
 
+        // abstratas = interfaces + classes concretas marcadas "abstract" (nao so interfaces)
         long abstractClasses = classes.stream()
                 .filter(javaClass ->
-                        javaClass.isAbstract() || javaClass.isInterface())
+                        javaClass.isInterface() || javaClass.getModifiers().contains(JavaModifier.ABSTRACT))
                 .count();
 
         return (double) abstractClasses / classes.size();
