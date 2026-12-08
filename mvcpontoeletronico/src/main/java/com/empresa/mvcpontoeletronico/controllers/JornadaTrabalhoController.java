@@ -1,7 +1,7 @@
 package com.empresa.mvcpontoeletronico.controllers;
 
 import com.empresa.mvcpontoeletronico.entities.JornadaTrabalho;
-import com.empresa.mvcpontoeletronico.repositories.JornadaTrabalhoRepository;
+import com.empresa.mvcpontoeletronico.services.JornadaTrabalhoService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -20,7 +20,7 @@ import java.util.UUID;
 @Slf4j
 public class JornadaTrabalhoController {
     
-    private final JornadaTrabalhoRepository jornadaRepository;
+    private final JornadaTrabalhoService jornadaService;
     
     /**
      * Lista todas as jornadas de trabalho
@@ -28,7 +28,7 @@ public class JornadaTrabalhoController {
     @GetMapping
     public ResponseEntity<List<JornadaTrabalho>> listarJornadas() {
         log.debug("GET /api/jornadas - Listando todas as jornadas");
-        List<JornadaTrabalho> jornadas = jornadaRepository.findAllByOrderByHorasSemanaisAsc();
+        List<JornadaTrabalho> jornadas = jornadaService.listarJornadas();
         return ResponseEntity.ok(jornadas);
     }
     
@@ -38,7 +38,7 @@ public class JornadaTrabalhoController {
     @GetMapping("/{id}")
     public ResponseEntity<JornadaTrabalho> buscarJornadaPorId(@PathVariable UUID id) {
         log.debug("GET /api/jornadas/{} - Buscando jornada por ID", id);
-        return jornadaRepository.findById(id)
+        return jornadaService.buscarPorId(id)
             .map(ResponseEntity::ok)
             .orElse(ResponseEntity.notFound().build());
     }
@@ -49,7 +49,7 @@ public class JornadaTrabalhoController {
     @GetMapping("/buscar")
     public ResponseEntity<List<JornadaTrabalho>> buscarJornadasPorNome(@RequestParam String nome) {
         log.debug("GET /api/jornadas/buscar?nome={} - Buscando jornadas por nome", nome);
-        List<JornadaTrabalho> jornadas = jornadaRepository.findByNomeContainingIgnoreCase(nome);
+        List<JornadaTrabalho> jornadas = jornadaService.buscarPorNome(nome);
         return ResponseEntity.ok(jornadas);
     }
 }
