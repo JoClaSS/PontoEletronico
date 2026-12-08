@@ -17,8 +17,7 @@ Uma aplicação para gerenciar o ponto eletrônico
 
 ### Frontend
 - Angular
-- Vite
-- CSS
+
 
 ### Backend
 - Java + Spring Boot
