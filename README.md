@@ -16,7 +16,7 @@ Uma aplicação para gerenciar o ponto eletrônico
 ## 🚀 Tecnologias
 
 ### Frontend
-- React + TypeScript
+- Angular
 - Vite
 - CSS
 
@@ -33,31 +33,13 @@ Uma aplicação para gerenciar o ponto eletrônico
 - ✅ Sistema de solicitações
 - ✅ Autenticação customizada
 
-## 🔧 Como usar
-
-### Para adicionar imagens ao README:
-
-1. **Crie uma pasta para assets** (se não existir):
-   ```
-   mkdir assets
-   mkdir assets/screenshots
-   ```
-
-2. **Adicione suas imagens** na pasta criada
-
-3. **Use a sintaxe Markdown**:
-   ```markdown
-   ![Descrição da imagem](./assets/nome-da-imagem.png)
-   ```
-
 ## 📁 Estrutura do Projeto
 
 ```
 PontoEletronico/
-├── frontend/          # Aplicação React
+├── frontend/          # Aplicação Angular
 ├── mvcpontoeletronico/ # API Spring Boot
 ├── assets/            # Imagens e recursos
-│   ├── logo.png
 │   └── screenshots/
 └── README.md
 ```
