@@ -24,25 +24,29 @@ class LayerMetricsTest {
 
         Map<String, Set<JavaClass>> layers = new LinkedHashMap<>();
 
-        layers.put("Controllers",
+        layers.put("Apresentacao",
                 classes.stream()
-                        .filter(c -> c.getPackageName().contains(".controllers"))
+                .filter(c -> c.getPackageName().endsWith(".controllers")
+                    || c.getPackageName().endsWith(".dtos")
+                    || c.getPackageName().endsWith(".dto"))
                         .collect(Collectors.toSet()));
 
-        layers.put("Services",
+        layers.put("Negocio",
                 classes.stream()
-                        .filter(c -> c.getPackageName().contains(".services"))
+                .filter(c -> c.getPackageName().endsWith(".services")
+                    || c.getPackageName().endsWith(".entities")
+                    || c.getPackageName().endsWith(".security"))
                         .collect(Collectors.toSet()));
 
-        layers.put("Repositories",
+        layers.put("Fonte de Dados",
                 classes.stream()
-                        .filter(c -> c.getPackageName().contains(".repositories"))
+                .filter(c -> c.getPackageName().endsWith(".repositories"))
                         .collect(Collectors.toSet()));
 
-        layers.put("Model",
+        layers.put("Transversais",
                 classes.stream()
-                        .filter(c -> c.getPackageName().contains(".entities")
-                                || c.getPackageName().contains(".dto"))
+                .filter(c -> c.getPackageName().endsWith(".config")
+                    || c.getPackageName().endsWith(".exception"))
                         .collect(Collectors.toSet()));
 
         System.out.printf(
